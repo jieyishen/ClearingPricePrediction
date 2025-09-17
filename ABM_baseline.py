@@ -171,3 +171,10 @@ plt.ylabel('Price (CNY/MWh)')
 plt.legend()
 plt.grid(True)
 plt.show()
+
+
+# 结果记录：
+# Evaluation Metrics on Test Set:
+# MAE: 168.74 CNY/MWh
+# RMSE: 205.61 CNY/MWh
+# MAPE: 258.48 %

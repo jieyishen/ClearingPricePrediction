@@ -49,9 +49,8 @@ class GeneratorAgent:
         else: self.markup *= (1 - self.learning_rate)
         self.markup = np.clip(self.markup, 0.0, self.markup_cap)
 
-# --- 2. 市场环境类 (无变动) ---
+# --- 2. 市场环境类 --
 class MarketEnvironment:
-    # ... (代码与之前版本完全相同)
     def clear_market(self, demand, bids_with_ids):
         if demand <= 0: return 0, []
         sorted_bids = sorted(bids_with_ids, key=lambda x: x[1][0])
@@ -127,30 +126,36 @@ print("Starting training phase...")
 run_simulation_loop(train_df, is_training=True)
 print("Training finished.") 
  
-# --- 预测阶段 ---
-print("Starting prediction phase...")
-predictions = run_simulation_loop(test_df, is_training=False)
 
-# --- 评估与可视化 ---
+# --- 评估 ---
 print("Prediction finished. Evaluating results...")
 test_df['predicted_price'] = predictions
+
+# 计算评估指标
 actual = test_df['clearing price (CNY/MWh)']
 predicted = test_df['predicted_price']
 
-valid_indices = actual > 1
-mse = mean_squared_error(actual[valid_indices], predicted[valid_indices])
-rmse = np.sqrt(mse)
+mae = np.mean(np.abs(actual - predicted))
+rmse = np.sqrt(np.mean((actual - predicted)**2))
+mape = np.mean(np.abs((actual - predicted) / actual)) * 100
 
 print(f"\nEvaluation Metrics on Test Set:")
-print(f"Root Mean Squared Error (RMSE): {rmse:.2f}")
+print(f"MAE: {mae:.2f} CNY/MWh")
+print(f"RMSE: {rmse:.2f} CNY/MWh")
+print(f"MAPE: {mape:.2f} %")
 
+# --- 可视化 ---
 plt.figure(figsize=(15, 7))
-plt.plot(test_df['timestamp'], actual, label='Actual Price', alpha=0.7, linewidth=1.5)
-plt.plot(test_df['timestamp'], predicted, label='Predicted Price (ABM)', alpha=0.8, linestyle='-', linewidth=1.5)
-plt.title('Actual vs. Predicted Price with Supply-Side Uncertainty')
+plt.plot(test_df['timestamp'], test_df['clearing price (CNY/MWh)'], label='Actual Price', alpha=0.8)
+plt.plot(test_df['timestamp'], test_df['predicted_price'], label='Predicted Price (ABM)', alpha=0.8)
+plt.title('Actual vs. Predicted Clearing Price with Supply-Side Uncertainty')
 plt.xlabel('Date')
 plt.ylabel('Price (CNY/MWh)')
 plt.legend()
 plt.grid(True)
-plt.ylim(-50, 1500)
 plt.show()
+
+
+# 结果记录：
+# Evaluation Metrics on Test Set:
+# Root Mean Squared Error (RMSE): 170.41
